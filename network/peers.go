@@ -206,13 +206,11 @@ func (w *peerWriter) sendPacket(pType wirePacketType, data wireEncodeable, done 
 		if bufSize > w.peer.peers.core.config.peerMaxMessageSize {
 			return
 		}
-		writeBuf := allocBytes(0)
+		writeBuf := allocBytes(wireSizeUint(bufSize) + int(bufSize))
 		defer freeBytes(writeBuf)
-		// The +1 is from 1 byte for the pType
-		writeBuf = binary.AppendUvarint(writeBuf[:], bufSize)
+		writeBuf = binary.AppendUvarint(writeBuf[:0], bufSize)
 		var err error
-		writeBuf, err = wireEncode(writeBuf, byte(pType), data)
-		if err != nil {
+		if writeBuf, err = wireEncode(writeBuf, byte(pType), data); err != nil {
 			panic(err)
 		}
 		w._write(writeBuf, pType)
