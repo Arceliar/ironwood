@@ -93,12 +93,10 @@ func (pf *pathfinder) handleNotify(p *peer, notify *pathNotify) {
 }
 
 func (pf *pathfinder) _handleNotify(fromKey publicKey, notify *pathNotify) {
-	if p := pf.router._lookup(notify.path, &notify.watermark); p != nil {
-		p.sendPathNotify(pf.router, notify)
-		return
-	}
-	// Check if we should accept this response
 	if notify.dest != pf.router.core.crypto.publicKey {
+		if p := pf.router._lookup(notify.path, &notify.watermark); p != nil {
+			p.sendPathNotify(pf.router, notify)
+		}
 		return
 	}
 	var info pathInfo
@@ -236,13 +234,11 @@ func (pf *pathfinder) _doBroken(tr *traffic) {
 }
 
 func (pf *pathfinder) _handleBroken(broken *pathBroken) {
-	// Hack using traffic to do routing
-	if p := pf.router._lookup(broken.path, &broken.watermark); p != nil {
-		p.sendPathBroken(pf.router, broken)
-		return
-	}
-	// Check if we should accept this pathBroken
+	// A broken path is reported back to the original traffic source.
 	if broken.source != pf.router.core.crypto.publicKey {
+		if p := pf.router._lookup(broken.path, &broken.watermark); p != nil {
+			p.sendPathBroken(pf.router, broken)
+		}
 		return
 	}
 	if info, isIn := pf.paths[broken.dest]; isIn {
