@@ -1,6 +1,7 @@
 package network
 
 import (
+	"slices"
 	"time"
 
 	"github.com/Arceliar/ironwood/types"
@@ -107,13 +108,13 @@ func (pf *pathfinder) _handleNotify(fromKey publicKey, notify *pathNotify) {
 			// This isn't newer than the last seq we received, so drop it
 			return
 		}
-		nfo := notify.info
-		nfo.path = info.path
-		if nfo.equal(notify.info) {
-			// This doesn't actually add anything new, so skip it
+		if !notify.check() {
 			return
 		}
-		if !notify.check() {
+		if !info.broken && slices.Equal(info.path, notify.info.path) {
+			// Reject delayed updates without replaying traffic on a healthy path.
+			info.seq = notify.info.seq
+			pf.paths[notify.source] = info
 			return
 		}
 		info.timer.Reset(pf.router.core.config.pathTimeout)
