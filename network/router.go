@@ -288,8 +288,10 @@ func (r *router) _fix() {
 			bestRoot, bestParent, bestCost = pRoot, pk, cost
 		}
 	}
-	if r.refresh || r.doRoot1 || r.doRoot2 || self.parent != bestParent {
-		res, isIn := r.responses[bestParent]
+	res, isIn := r.responses[bestParent]
+	// The same parent can assign us a different port after a reconnect.
+	portChanged := isIn && res.port != self.port
+	if r.refresh || r.doRoot1 || r.doRoot2 || self.parent != bestParent || portChanged {
 		switch {
 		case isIn && bestRoot != r.core.crypto.publicKey && r._useResponse(bestParent, &res):
 			// Somebody else should be root
