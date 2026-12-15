@@ -602,11 +602,12 @@ func (r *router) sendTraffic(tr *traffic) {
 
 func (r *router) handleTraffic(from phony.Actor, tr *traffic) {
 	r.Act(from, func() {
-		if p := r._lookup(tr.path, &tr.watermark); p != nil {
-			p.sendTraffic(r, tr)
-		} else if tr.dest == r.core.crypto.publicKey {
+		// The destination key remains valid even if the tree coordinates are stale.
+		if tr.dest == r.core.crypto.publicKey {
 			r.pathfinder._resetTimeout(tr.source)
 			r.core.pconn.handleTraffic(r, tr)
+		} else if p := r._lookup(tr.path, &tr.watermark); p != nil {
+			p.sendTraffic(r, tr)
 		} else {
 			// Not addressed to us, and we don't know a next hop.
 			// The path is broken, so do something about that.
