@@ -288,8 +288,10 @@ func (r *router) _fix() {
 			bestRoot, bestParent, bestCost = pRoot, pk, cost
 		}
 	}
-	if r.refresh || r.doRoot1 || r.doRoot2 || self.parent != bestParent {
-		res, isIn := r.responses[bestParent]
+	res, isIn := r.responses[bestParent]
+	// The same parent can assign us a different port after a reconnect.
+	portChanged := isIn && res.port != self.port
+	if r.refresh || r.doRoot1 || r.doRoot2 || self.parent != bestParent || portChanged {
 		switch {
 		case isIn && bestRoot != r.core.crypto.publicKey && r._useResponse(bestParent, &res):
 			// Somebody else should be root
@@ -602,11 +604,12 @@ func (r *router) sendTraffic(tr *traffic) {
 
 func (r *router) handleTraffic(from phony.Actor, tr *traffic) {
 	r.Act(from, func() {
-		if p := r._lookup(tr.path, &tr.watermark); p != nil {
-			p.sendTraffic(r, tr)
-		} else if tr.dest == r.core.crypto.publicKey {
+		// The destination key remains valid even if the tree coordinates are stale.
+		if tr.dest == r.core.crypto.publicKey {
 			r.pathfinder._resetTimeout(tr.source)
 			r.core.pconn.handleTraffic(r, tr)
+		} else if p := r._lookup(tr.path, &tr.watermark); p != nil {
+			p.sendTraffic(r, tr)
 		} else {
 			// Not addressed to us, and we don't know a next hop.
 			// The path is broken, so do something about that.
@@ -717,8 +720,17 @@ func (r *router) _lookup(path []peerPort, watermark *uint64) *peer {
 	candidates := _candidates[:0]
 	for k, ps := range r.peers {
 		if dist := r._getDist(path, k); dist < bestDist {
+			// Keep only links with the lowest priority value for this peer.
+			start := len(candidates)
+			prio := ^uint8(0)
 			for p := range ps {
-				candidates = append(candidates, p)
+				if p.prio < prio {
+					candidates = candidates[:start]
+					prio = p.prio
+				}
+				if p.prio == prio {
+					candidates = append(candidates, p)
+				}
 			}
 		}
 	}
@@ -740,12 +752,6 @@ func (r *router) _lookup(path []peerPort, watermark *uint64) *peer {
 		case bestPeer == nil:
 			// Start with the first candidate to try & improve upon.
 			accept()
-		case p.key == bestPeer.key && p.prio < bestPeer.prio:
-			// If the key is the same, select the link with the lowest priority.
-			accept()
-		case p.key == bestPeer.key && p.prio > bestPeer.prio:
-			// If the key is the same, ignore links with higher priorities.
-			continue
 		case cost*dist < bestCost*bestDist:
 			// This is the main goal, minimize cost of link * remaining distance to destination.
 			accept()

@@ -1,6 +1,7 @@
 package network
 
 import (
+	"slices"
 	"time"
 
 	"github.com/Arceliar/ironwood/types"
@@ -93,12 +94,10 @@ func (pf *pathfinder) handleNotify(p *peer, notify *pathNotify) {
 }
 
 func (pf *pathfinder) _handleNotify(fromKey publicKey, notify *pathNotify) {
-	if p := pf.router._lookup(notify.path, &notify.watermark); p != nil {
-		p.sendPathNotify(pf.router, notify)
-		return
-	}
-	// Check if we should accept this response
 	if notify.dest != pf.router.core.crypto.publicKey {
+		if p := pf.router._lookup(notify.path, &notify.watermark); p != nil {
+			p.sendPathNotify(pf.router, notify)
+		}
 		return
 	}
 	var info pathInfo
@@ -109,15 +108,16 @@ func (pf *pathfinder) _handleNotify(fromKey publicKey, notify *pathNotify) {
 			// This isn't newer than the last seq we received, so drop it
 			return
 		}
-		nfo := notify.info
-		nfo.path = info.path
-		if nfo.equal(notify.info) {
-			// This doesn't actually add anything new, so skip it
-			return
-		}
 		if !notify.check() {
 			return
 		}
+		if !info.broken && slices.Equal(info.path, notify.info.path) {
+			// Reject delayed updates without replaying traffic on a healthy path.
+			info.seq = notify.info.seq
+			pf.paths[notify.source] = info
+			return
+		}
+		info.updated = time.Now()
 		info.timer.Reset(pf.router.core.config.pathTimeout)
 	} else {
 		xform := pf.router.blooms.xKey(notify.source)
@@ -128,10 +128,14 @@ func (pf *pathfinder) _handleNotify(fromKey publicKey, notify *pathNotify) {
 			return
 		}
 		key := notify.source
+		now := time.Now()
 		var timer *time.Timer
 		timer = time.AfterFunc(pf.router.core.config.pathTimeout, func() {
 			pf.router.Act(nil, func() {
 				if info := pf.paths[key]; info.timer == timer {
+					if time.Since(info.updated) < pf.router.core.config.pathTimeout {
+						return // Refreshed while this callback was queued.
+					}
 					timer.Stop()
 					delete(pf.paths, key)
 					if info.traffic != nil {
@@ -141,7 +145,8 @@ func (pf *pathfinder) _handleNotify(fromKey publicKey, notify *pathNotify) {
 			})
 		})
 		info = pathInfo{
-			reqTime: time.Now(),
+			reqTime: now,
+			updated: now,
 			timer:   timer,
 		}
 		if rumor := pf.rumors[xform]; rumor.traffic != nil && rumor.traffic.dest == notify.source {
@@ -173,10 +178,14 @@ func (pf *pathfinder) _rumorSendLookup(dest publicKey) {
 		rumor.timer.Reset(pf.router.core.config.pathTimeout)
 		pf.rumors[xform] = rumor
 	} else {
+		now := time.Now()
 		var timer *time.Timer
 		timer = time.AfterFunc(pf.router.core.config.pathTimeout, func() {
 			pf.router.Act(nil, func() {
 				if rumor := pf.rumors[xform]; rumor.timer == timer {
+					if time.Since(rumor.sendTime) < pf.router.core.config.pathTimeout {
+						return // Refreshed while this callback was queued.
+					}
 					delete(pf.rumors, xform)
 					timer.Stop()
 					if rumor.traffic != nil {
@@ -186,7 +195,7 @@ func (pf *pathfinder) _rumorSendLookup(dest publicKey) {
 			})
 		})
 		pf.rumors[xform] = pathRumor{
-			sendTime: time.Now(),
+			sendTime: now,
 			timer:    timer,
 		}
 	}
@@ -236,13 +245,11 @@ func (pf *pathfinder) _doBroken(tr *traffic) {
 }
 
 func (pf *pathfinder) _handleBroken(broken *pathBroken) {
-	// Hack using traffic to do routing
-	if p := pf.router._lookup(broken.path, &broken.watermark); p != nil {
-		p.sendPathBroken(pf.router, broken)
-		return
-	}
-	// Check if we should accept this pathBroken
+	// A broken path is reported back to the original traffic source.
 	if broken.source != pf.router.core.crypto.publicKey {
+		if p := pf.router._lookup(broken.path, &broken.watermark); p != nil {
+			p.sendPathBroken(pf.router, broken)
+		}
 		return
 	}
 	if info, isIn := pf.paths[broken.dest]; isIn {
@@ -263,6 +270,8 @@ func (pf *pathfinder) _resetTimeout(key publicKey) {
 	// We should *not* reset just because we tried to send a packet
 	// We need things to time out eventually if e.g. a node restarts and resets its seqs
 	if info, isIn := pf.paths[key]; isIn && !info.broken {
+		info.updated = time.Now()
+		pf.paths[key] = info
 		info.timer.Reset(pf.router.core.config.pathTimeout)
 	}
 }
@@ -274,6 +283,7 @@ func (pf *pathfinder) _resetTimeout(key publicKey) {
 type pathInfo struct {
 	path    []peerPort // *not* zero terminated (and must be free of zeros)
 	seq     uint64
+	updated time.Time   // Last path installation or timeout reset
 	reqTime time.Time   // Time a request was last sent (to prevent spamming)
 	timer   *time.Timer // time.AfterFunc(cleanup...), reset whenever we receive traffic from this node
 	traffic *traffic
