@@ -48,7 +48,7 @@ func (q *packetQueue) drop() bool {
 			dIdx = idx
 		}
 	}
-	dest := q.dests[dIdx]
+	dest := &q.dests[dIdx]
 	var sIdx int
 	for idx := range dest.sources {
 		if dest.sources[idx].size > dest.sources[sIdx].size {
@@ -64,12 +64,11 @@ func (q *packetQueue) drop() bool {
 	}
 	dest.sources[sIdx] = source
 	if source.size > 0 {
-		heap.Fix(&dest, sIdx)
+		heap.Fix(dest, sIdx)
 	} else {
-		heap.Remove(&dest, sIdx)
+		heap.Remove(dest, sIdx)
 	}
 	dest.size -= info.size
-	q.dests[dIdx] = dest
 	if dest.size > 0 {
 		heap.Fix(q, dIdx)
 	} else {
@@ -125,7 +124,7 @@ func (q *packetQueue) push(packet pqPacket) {
 // pop removes and returns the oldest packet (from across all source/destination pairs)
 func (q *packetQueue) pop() (info pqPacketInfo, ok bool) {
 	if q.size > 0 {
-		dest := q.dests[0]
+		dest := &q.dests[0]
 		source := dest.sources[0]
 		info = source.infos[0]
 		source.size -= info.size
@@ -135,16 +134,14 @@ func (q *packetQueue) pop() (info pqPacketInfo, ok bool) {
 			source.infos[0] = pqPacketInfo{}
 			source.infos = source.infos[1:]
 			dest.sources[0] = source
-			heap.Fix(&dest, 0)
+			heap.Fix(dest, 0)
 		} else {
 			dest.sources[0] = source
-			heap.Remove(&dest, 0)
+			heap.Remove(dest, 0)
 		}
 		if len(dest.sources) > 0 {
-			q.dests[0] = dest
 			heap.Fix(q, 0)
 		} else {
-			q.dests[0] = dest
 			heap.Remove(q, 0)
 		}
 		return info, true
