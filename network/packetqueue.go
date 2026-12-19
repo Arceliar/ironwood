@@ -132,6 +132,7 @@ func (q *packetQueue) pop() (info pqPacketInfo, ok bool) {
 		dest.size -= info.size
 		q.size -= info.size
 		if len(source.infos) > 1 {
+			source.infos[0] = pqPacketInfo{}
 			source.infos = source.infos[1:]
 			dest.sources[0] = source
 			heap.Fix(&dest, 0)
@@ -183,6 +184,7 @@ func (q *packetQueue) Push(x interface{}) {
 func (q *packetQueue) Pop() interface{} {
 	idx := len(q.dests) - 1
 	dest := q.dests[idx]
+	q.dests[idx] = pqDest{}
 	q.dests = q.dests[:idx]
 	q.size -= dest.size
 	return dest
@@ -211,6 +213,7 @@ func (d *pqDest) Push(x interface{}) {
 func (d *pqDest) Pop() interface{} {
 	idx := len(d.sources) - 1
 	source := d.sources[idx]
+	d.sources[idx] = pqSource{}
 	d.sources = d.sources[:idx]
 	d.size -= source.size
 	return source
