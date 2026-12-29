@@ -1,5 +1,7 @@
 package network
 
+/*
+
 import (
 	"bytes"
 	"crypto/ed25519"
@@ -201,3 +203,5 @@ func FuzzAnnounceRoundtrip(f *testing.F) {
 		}
 	})
 }
+
+*/

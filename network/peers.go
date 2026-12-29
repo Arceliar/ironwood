@@ -280,20 +280,6 @@ func (p *peer) _handlePacket(bs []byte) error {
 		return nil
 	case wireKeepAlive:
 		return nil
-	case wireProtoSigReq:
-		return p._handleSigReq(bs[1:])
-	case wireProtoSigRes:
-		return p._handleSigRes(bs[1:])
-	case wireProtoAnnounce:
-		return p._handleAnnounce(bs[1:])
-	case wireProtoBloomFilter:
-		return p._handleBloom(bs[1:])
-	case wireProtoPathLookup:
-		return p._handlePathLookup(bs[1:])
-	case wireProtoPathNotify:
-		return p._handlePathNotify(bs[1:])
-	case wireProtoPathBroken:
-		return p._handlePathBroken(bs[1:])
 	case wireTraffic:
 		return p._handleTraffic(bs[1:])
 	default:
@@ -307,6 +293,7 @@ func (p *peer) sendDirect(from phony.Actor, pType wirePacketType, data wireEncod
 	})
 }
 
+/*
 func (p *peer) _handleSigReq(bs []byte) error {
 	req := new(routerSigReq)
 	if err := req.decode(bs); err != nil {
@@ -315,13 +302,17 @@ func (p *peer) _handleSigReq(bs []byte) error {
 	p.peers.core.router.handleRequest(p, p, req)
 	return nil
 }
+*/
 
+/*
 func (p *peer) sendSigReq(from phony.Actor, req *routerSigReq) {
 	p.sendDirect(from, wireProtoSigReq, req, func() {
 		p.srst = time.Now()
 	})
 }
+*/
 
+/*
 func (p *peer) _handleSigRes(bs []byte) error {
 	res := new(routerSigRes)
 	if err := res.decode(bs); err != nil {
@@ -335,11 +326,15 @@ func (p *peer) _handleSigRes(bs []byte) error {
 	p.peers.core.router.handleResponse(p, p, res, rtt)
 	return nil
 }
+*/
 
+/*
 func (p *peer) sendSigRes(from phony.Actor, res *routerSigRes) {
 	p.sendDirect(from, wireProtoSigRes, res, nil)
 }
+*/
 
+/*
 func (p *peer) _handleAnnounce(bs []byte) error {
 	ann := new(routerAnnounce)
 	if err := ann.decode(bs); err != nil {
@@ -351,60 +346,13 @@ func (p *peer) _handleAnnounce(bs []byte) error {
 	p.peers.core.router.handleAnnounce(p, p, ann)
 	return nil
 }
+*/
 
+/*
 func (p *peer) sendAnnounce(from phony.Actor, ann *routerAnnounce) {
 	p.sendDirect(from, wireProtoAnnounce, ann, nil)
 }
-
-func (p *peer) _handleBloom(bs []byte) error {
-	b := newBloom()
-	if err := b.decode(bs); err != nil {
-		return err
-	}
-	p.peers.core.router.blooms.handleBloom(p, b)
-	return nil
-}
-
-func (p *peer) sendBloom(from phony.Actor, b *bloom) {
-	p.sendDirect(from, wireProtoBloomFilter, b, nil)
-}
-
-func (p *peer) _handlePathLookup(bs []byte) error {
-	lookup := new(pathLookup)
-	if err := lookup.decode(bs); err != nil {
-		return err
-	}
-	p.peers.core.router.pathfinder.handleLookup(p, lookup)
-	return nil
-}
-
-func (p *peer) _handlePathNotify(bs []byte) error {
-	notify := new(pathNotify)
-	if err := notify.decode(bs); err != nil {
-		return err
-	}
-	p.peers.core.router.pathfinder.handleNotify(p, notify)
-	return nil
-}
-
-func (p *peer) sendPathNotify(from phony.Actor, notify *pathNotify) {
-	//p.sendDirect(from, wireProtoPathNotify, notify)
-	p.sendQueued(from, notify)
-}
-
-func (p *peer) _handlePathBroken(bs []byte) error {
-	broken := new(pathBroken)
-	if err := broken.decode(bs); err != nil {
-		return err
-	}
-	p.peers.core.router.pathfinder.handleBroken(p, broken)
-	return nil
-}
-
-func (p *peer) sendPathBroken(from phony.Actor, broken *pathBroken) {
-	//p.sendDirect(from, wireProtoPathBroken, broken)
-	p.sendQueued(from, broken)
-}
+*/
 
 func (p *peer) _handleTraffic(bs []byte) error {
 	tr := allocTraffic()

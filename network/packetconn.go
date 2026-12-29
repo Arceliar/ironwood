@@ -286,9 +286,12 @@ func (d *deadline) getCancel() chan struct{} {
 }
 
 func (pc *PacketConn) SendLookup(key ed25519.PublicKey) {
+	// TODO
+	/*
 	var k publicKey
 	copy(k[:], key)
 	pc.core.router.Act(nil, func() {
 		pc.core.router.pathfinder._rumorSendLookup(k)
 	})
+	*/
 }

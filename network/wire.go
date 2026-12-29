@@ -7,13 +7,9 @@ type wirePacketType byte
 const (
 	wireDummy wirePacketType = iota // unused
 	wireKeepAlive
-	wireProtoSigReq
-	wireProtoSigRes
-	wireProtoAnnounce
-	wireProtoBloomFilter
-	wireProtoPathLookup
-	wireProtoPathNotify
-	wireProtoPathBroken
+	wireProtoTreeAnnounce
+	wireProtoDHTAnnounceNode
+	wireProtoDHTAnnounceDestination
 	wireTraffic
 )
 
