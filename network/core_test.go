@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Arceliar/phony"
+	//"github.com/Arceliar/phony"
 
 	"github.com/Arceliar/ironwood/types"
 )
@@ -283,39 +283,42 @@ func TestRandomTreeNetwork(t *testing.T) {
 // waitForRoot is a helper function that waits until all nodes are using the same root
 // that should usually mean the network has settled into a stable state, at least for static network tests
 func waitForRoot(conns []*PacketConn, timeout time.Duration) {
-	begin := time.Now()
-	for {
-		time.Sleep(time.Second)
-		if time.Since(begin) > timeout {
-			panic("timeout")
-		}
-		var root publicKey
-		var rootValid bool
-		for _, conn := range conns {
-			phony.Block(&conn.core.router, func() {
-				root, _, rootValid = conn.core.router._getRootAndDists(conn.core.crypto.publicKey)
-			})
-			break
-		}
-		if !rootValid {
-			continue
-		}
-		var bad bool
-		for _, conn := range conns {
-			var croot publicKey
-			var valid bool
-			phony.Block(&conn.core.router, func() {
-				croot, _, valid = conn.core.router._getRootAndDists(conn.core.crypto.publicKey)
-			})
-			if !valid || !croot.equal(root) {
-				bad = true
+	panic("TODO")
+	/*
+		begin := time.Now()
+		for {
+			time.Sleep(time.Second)
+			if time.Since(begin) > timeout {
+				panic("timeout")
+			}
+			var root publicKey
+			var rootValid bool
+			for _, conn := range conns {
+				phony.Block(&conn.core.router, func() {
+					root, _, rootValid = conn.core.router._getRootAndDists(conn.core.crypto.publicKey)
+				})
+				break
+			}
+			if !rootValid {
+				continue
+			}
+			var bad bool
+			for _, conn := range conns {
+				var croot publicKey
+				var valid bool
+				phony.Block(&conn.core.router, func() {
+					croot, _, valid = conn.core.router._getRootAndDists(conn.core.crypto.publicKey)
+				})
+				if !valid || !croot.equal(root) {
+					bad = true
+					break
+				}
+			}
+			if !bad {
 				break
 			}
 		}
-		if !bad {
-			break
-		}
-	}
+	*/
 }
 
 /*************

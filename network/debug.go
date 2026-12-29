@@ -1,11 +1,11 @@
 package network
 
 import (
-	//"crypto/ed25519"
-	//"net"
-	//"time"
+//"crypto/ed25519"
+//"net"
+//"time"
 
-	//"github.com/Arceliar/phony"
+//"github.com/Arceliar/phony"
 )
 
 type Debug struct {

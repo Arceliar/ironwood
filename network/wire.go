@@ -8,7 +8,7 @@ const (
 	wireDummy wirePacketType = iota // unused
 	wireKeepAlive
 	wireProtoTreeAnnounce
-	wireProtoDHTAnnounceNode
+	wireProtoDHTAnnounceAnchor
 	wireProtoDHTAnnounceDestination
 	wireTraffic
 )

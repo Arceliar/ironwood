@@ -280,6 +280,12 @@ func (p *peer) _handlePacket(bs []byte) error {
 		return nil
 	case wireKeepAlive:
 		return nil
+	case wireProtoTreeAnnounce:
+		return p._handleTree(bs[1:])
+	case wireProtoDHTAnnounceAnchor:
+		return p._handleDHTAnchor(bs[1:])
+	case wireProtoDHTAnnounceDestination:
+		return p._handleDHTDest(bs[1:])
 	case wireTraffic:
 		return p._handleTraffic(bs[1:])
 	default:
@@ -291,6 +297,33 @@ func (p *peer) sendDirect(from phony.Actor, pType wirePacketType, data wireEncod
 	p.Act(from, func() {
 		p.writer.sendPacket(pType, data, done)
 	})
+}
+
+func (p *peer) _handleTree(bs []byte) error {
+	ann := new(routerTreeAnnounce)
+	if err := ann.decode(bs); err != nil {
+		return err
+	}
+	p.peers.core.router.handleTree(p, p, ann)
+	return nil
+}
+
+func (p *peer) _handleDHTAnchor(bs []byte) error {
+	ann := new(routerAnchorAnnounce)
+	if err := ann.decode(bs); err != nil {
+		return err
+	}
+	p.peers.core.router.handleAnchor(p, p, ann)
+	return nil
+}
+
+func (p *peer) _handleDHTDest(bs []byte) error {
+	ann := new(routerDestAnnounce)
+	if err := ann.decode(bs); err != nil {
+		return err
+	}
+	p.peers.core.router.handleDest(p, p, ann)
+	return nil
 }
 
 /*
